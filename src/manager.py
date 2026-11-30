@@ -70,5 +70,26 @@ class Manager:
                 total_due_pln=apartment_settlement.total_due_pln / len(tenants_in_apartment)
             )
         for tenant in tenants_in_apartment ] 
-    
+
+    def get_debtors(self, apartment_key: str, month: int, year: int) -> List[Tenant] | None:
+        """Lokatorzy mieszkania, których suma przelewów za dany miesiąc jest mniejsza niż ich czynsz.
+        None, gdy mieszkanie nie istnieje. Gdy przelew równy czynszowi nie czyni dłużnikiem
+        """
+        if month < 1 or month > 12:
+            raise ValueError("Month must be between 1 and 12")
+        if apartment_key not in self.apartments:
+            return None
+        debtors = []
+        for tenant_key, tenant in self.tenants.items():
+            if tenant.apartment != apartment_key:
+                continue
+            paid = sum(
+                transfer.amount_pln for transfer in self.transfers
+                if transfer.tenant == tenant_key
+                and transfer.settlement_year == year
+                and transfer.settlement_month == month
+            )
+            if paid < tenant.rent_pln:
+                debtors.append(tenant)
+        return debtors
     
